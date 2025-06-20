@@ -259,287 +259,245 @@ class _AdminManageHouseHelpersState extends State<AdminManageHouseHelpers> {
   }
 
   Widget _buildHouseHelperList() {
-    return FutureBuilder<List<HouseHelperProfile>>(
-      future: _houseHelperService.getAllProfiles(
-        city: _selectedCity == 'All Cities' ? null : _selectedCity,
-        services: _selectedServices.isEmpty ? null : _selectedServices,
-      ),
-      builder: (context, snapshot) {
-        if (snapshot.hasError) {
-          return Center(child: Text('Error: ${snapshot.error}'));
-        }
+  return FutureBuilder<List<HouseHelperProfile>>(
+    future: _houseHelperService.getAllProfiles(
+      city: _selectedCity == 'All Cities' ? null : _selectedCity,
+      services: _selectedServices.isEmpty ? null : _selectedServices,
+    ),
+    builder: (context, snapshot) {
+      if (snapshot.hasError) {
+        return Center(child: Text('Error: ${snapshot.error}'));
+      }
 
-        if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Center(child: CircularProgressIndicator());
-        }
+      if (snapshot.connectionState == ConnectionState.waiting) {
+        return const Center(child: CircularProgressIndicator());
+      }
 
-        if (!snapshot.hasData || snapshot.data!.isEmpty) {
-          return const Center(child: Text('No house helpers found'));
-        }
+      if (!snapshot.hasData || snapshot.data!.isEmpty) {
+        return const Center(child: Text('No house helpers found'));
+      }
 
-        // Apply search filter
-        final helpers = snapshot.data!.where((helper) {
-          if (_searchQuery.isEmpty) return true;
-          return helper.fullName.toLowerCase().contains(_searchQuery) ||
-              helper.city.toLowerCase().contains(_searchQuery) ||
-              helper.district.toLowerCase().contains(_searchQuery);
-        }).toList();
+      // Apply search filter
+      final helpers = snapshot.data!.where((helper) {
+        if (_searchQuery.isEmpty) return true;
+        return helper.fullName.toLowerCase().contains(_searchQuery) ||
+            helper.city.toLowerCase().contains(_searchQuery) ||
+            helper.district.toLowerCase().contains(_searchQuery);
+      }).toList();
 
-        return ListView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          itemCount: helpers.length,
-          itemBuilder: (context, index) {
-            final helper = helpers[index];
-            return _buildHouseHelperCard(helper);
-          },
-        );
-      },
-    );
-  }
-
+      return ListView.builder(
+        // Remove shrinkWrap and NeverScrollableScrollPhysics to enable scrolling
+        itemCount: helpers.length,
+        itemBuilder: (context, index) {
+          final helper = helpers[index];
+          return _buildHouseHelperCard(helper);
+        },
+      );
+    },
+  );
+}
+  
+  
   Widget _buildHouseHelperCard(HouseHelperProfile helper) {
-    return Card(
-      margin: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
-      elevation: 2,
-      child: InkWell(
-        onTap: () => _showHelperDetails(helper),
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  CircleAvatar(
-                    radius: 24,
-                    backgroundColor: Colors.grey[200],
-                    child: helper.profileImageUrl != null
-                        ? ClipOval(
-                            child: Image.network(
-                              helper.profileImageUrl!,
-                              width: 48,
-                              height: 48,
-                              fit: BoxFit.cover,
-                            ),
-                          )
-                        : Text(
-                            helper.fullName.isNotEmpty
-                                ? helper.fullName[0].toUpperCase()
-                                : '?',
-                            style: const TextStyle(
-                              fontSize: 20,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          helper.fullName,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 16,
-                          ),
+  return Card(
+    margin: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
+    elevation: 2,
+    child: InkWell(
+      onTap: () => _showHelperDetails(helper),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        helper.fullName,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 16,
                         ),
-                        Text(
-                          '${helper.city}, ${helper.district}',
-                          style: TextStyle(
-                            fontSize: 14,
-                            color: Colors.grey[600],
-                          ),
+                      ),
+                      Text(
+                        '${helper.city}, ${helper.district}',
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: Colors.grey[600],
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
-                  IconButton(
-                    icon: const Icon(Icons.delete, color: Colors.red),
-                    onPressed: () => _confirmDeleteHelper(helper),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 4,
-                children: helper.services
-                    .map((service) => Chip(
-                          label: Text(service),
-                          backgroundColor: Colors.blue[50],
-                        ))
-                    .toList(),
-              ),
-              const SizedBox(height: 8),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'RWF ${helper.hourlyRate.toStringAsFixed(2)}/hr',
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  Text(
-                    '${helper.experienceYears} yrs exp',
-                    style: TextStyle(
-                      color: Colors.grey[600],
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  void _showHelperDetails(HouseHelperProfile helper) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      builder: (context) {
-        return SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: CircleAvatar(
-                  radius: 50,
-                  backgroundColor: Colors.grey[200],
-                  child: helper.profileImageUrl != null
-                      ? ClipOval(
-                          child: Image.network(
-                            helper.profileImageUrl!,
-                            width: 100,
-                            height: 100,
-                            fit: BoxFit.cover,
-                          ),
-                        )
-                      : Text(
-                          helper.fullName.isNotEmpty
-                              ? helper.fullName[0].toUpperCase()
-                              : '?',
-                          style: const TextStyle(
-                            fontSize: 40,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
                 ),
-              ),
-              const SizedBox(height: 16),
-              Center(
-                child: Text(
-                  helper.fullName,
+                IconButton(
+                  icon: const Icon(Icons.delete, color: Colors.red),
+                  onPressed: () => _confirmDeleteHelper(helper),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              children: helper.services
+                  .map((service) => Chip(
+                        label: Text(service),
+                        backgroundColor: Colors.blue[50],
+                      ))
+                  .toList(),
+            ),
+            const SizedBox(height: 8),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'RWF ${helper.hourlyRate.toStringAsFixed(2)}/hr',
                   style: const TextStyle(
-                    fontSize: 24,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
-              ),
-              const SizedBox(height: 8),
-              Center(
-                child: Text(
-                  '${helper.city}, ${helper.district}',
+                Text(
+                  '${helper.experienceYears} yrs exp',
                   style: TextStyle(
-                    fontSize: 16,
                     color: Colors.grey[600],
                   ),
                 ),
-              ),
-              const Divider(height: 32),
-              _buildDetailRow(Icons.phone, helper.phoneNumber),
-              _buildDetailRow(
-                  Icons.cake, 
-                  DateFormat('MMMM d, y').format(helper.dateOfBirth)),
-              _buildDetailRow(Icons.location_on, helper.address),
-              _buildDetailRow(Icons.work, helper.availability),
-              _buildDetailRow(
-                  Icons.money, 
-                  'RWF ${helper.hourlyRate.toStringAsFixed(2)} per hour'),
-              _buildDetailRow(
-                  Icons.star, 
-                  '${helper.experienceYears} years experience'),
-              const SizedBox(height: 16),
-              const Text(
-                'Services Offered',
-                style: TextStyle(
-                  fontSize: 18,
+              ],
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+  
+ void _showHelperDetails(HouseHelperProfile helper) {
+  showModalBottomSheet(
+    context: context,
+    isScrollControlled: true,
+    builder: (context) {
+      return SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Text(
+                helper.fullName,
+                style: const TextStyle(
+                  fontSize: 24,
                   fontWeight: FontWeight.bold,
                 ),
               ),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: helper.services
-                    .map((service) => Chip(
-                          label: Text(service),
-                          backgroundColor: Colors.blue[50],
-                        ))
-                    .toList(),
-              ),
-              const SizedBox(height: 16),
-              const Text(
-                'Languages',
+            ),
+            const SizedBox(height: 8),
+            Center(
+              child: Text(
+                '${helper.city}, ${helper.district}',
                 style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
+                  fontSize: 16,
+                  color: Colors.grey[600],
                 ),
               ),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: helper.languages
-                    .map((language) => Chip(
-                          label: Text(language),
-                          backgroundColor: Colors.green[50],
-                        ))
-                    .toList(),
+            ),
+            const Divider(height: 32),
+            _buildDetailRow(Icons.phone, helper.phoneNumber),
+            _buildDetailRow(
+                Icons.cake, 
+                DateFormat('MMMM d, y').format(helper.dateOfBirth)),
+            _buildDetailRow(Icons.location_on, helper.address),
+            _buildDetailRow(Icons.work, helper.availability),
+            _buildDetailRow(
+                Icons.money, 
+                'RWF ${helper.hourlyRate.toStringAsFixed(2)} per hour'),
+            _buildDetailRow(
+                Icons.star, 
+                '${helper.experienceYears} years experience'),
+            const SizedBox(height: 16),
+            const Text(
+              'Services Offered',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
               ),
-              const SizedBox(height: 16),
-              const Text(
-                'About',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                ),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: helper.services
+                  .map((service) => Chip(
+                        label: Text(service),
+                        backgroundColor: Colors.blue[50],
+                      ))
+                  .toList(),
+            ),
+            const SizedBox(height: 16),
+            const Text(
+              'Languages',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
               ),
-              const SizedBox(height: 8),
-              Text(
-                helper.description,
-                style: const TextStyle(fontSize: 16),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: helper.languages
+                  .map((language) => Chip(
+                        label: Text(language),
+                        backgroundColor: Colors.green[50],
+                      ))
+                  .toList(),
+            ),
+            const SizedBox(height: 16),
+            const Text(
+              'About',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
               ),
-              const SizedBox(height: 16),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                children: [
-                  ElevatedButton(
-                    onPressed: () => _confirmDeleteHelper(helper),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.red,
-                    ),
-                    child: const Text('Delete Profile'),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              helper.description,
+              style: const TextStyle(fontSize: 16),
+            ),
+            const SizedBox(height: 16),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: [
+                ElevatedButton(
+                  onPressed: () => _confirmDeleteHelper(helper),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.red,
+                    foregroundColor: Colors.white, // Fixed: use foregroundColor for text color
                   ),
-                  ElevatedButton(
-                    onPressed: () => Navigator.pop(context),
-                    child: const Text('Close'),
+                  child: const Text('Delete Profile'),
+                ),
+                ElevatedButton(
+                  onPressed: () => Navigator.pop(context),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color.fromARGB(255, 80, 157, 219),
+                    foregroundColor: Colors.white, // Fixed: use foregroundColor for text color
                   ),
-                ],
-              ),
-              const SizedBox(height: 16),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
+                  child: const Text('Close'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+          ],
+        ),
+      );
+    },
+  );
+}
+  
+  
   Widget _buildDetailRow(IconData icon, String text) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),

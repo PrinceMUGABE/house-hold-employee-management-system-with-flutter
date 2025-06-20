@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../models/hire_request.dart';
+import 'package:flutter/foundation.dart';
 
 class HireRequestService {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
@@ -190,82 +191,101 @@ class HireRequestService {
         });
   }
 
-  // Get today's active hire requests for a helper - SIMPLIFIED VERSION
+  // Get today's active hire requests for a helper
   Future<List<HireRequest>> getTodaysHireRequests(String helperUid) async {
     try {
       final now = DateTime.now();
       final startOfDay = DateTime(now.year, now.month, now.day);
       final endOfDay = DateTime(now.year, now.month, now.day, 23, 59, 59);
 
-      // Simplified query - only filter by helperUid and status
+      if (kDebugMode) {
+        print('Fetching today\'s hire requests for helper: $helperUid');
+        print('Date range: $startOfDay to $endOfDay');
+      }
+
       final querySnapshot = await _hireRequestsCollection
           .where('helperUid', isEqualTo: helperUid)
           .where('status', isEqualTo: HireStatus.ongoing.name)
+          .where(
+            'endDate',
+            isGreaterThanOrEqualTo: Timestamp.fromDate(startOfDay),
+          )
+          .where('startDate', isLessThanOrEqualTo: Timestamp.fromDate(endOfDay))
+          .orderBy('startDate')
           .get();
 
-      // Filter in memory for date ranges
-      final todaysRequests = querySnapshot.docs
+      if (kDebugMode) {
+        print('Found ${querySnapshot.docs.length} requests for today');
+      }
+
+      return querySnapshot.docs
           .map(
             (doc) =>
                 HireRequest.fromMap(doc.data() as Map<String, dynamic>, doc.id),
           )
-          .where((request) {
-            // Check if the request overlaps with today
-            return request.startDate.isBefore(endOfDay) &&
-                request.endDate.isAfter(startOfDay);
-          })
           .toList();
-
-      // Sort by start time
-      todaysRequests.sort((a, b) => a.startDate.compareTo(b.startDate));
-
-      return todaysRequests;
     } catch (e) {
-      throw Exception('Failed to get today\'s hire requests: $e');
+      if (kDebugMode) {
+        print('Error getting today\'s hire requests: $e');
+      }
+      throw Exception(
+        'Failed to get today\'s hire requests. Please try again later.',
+      );
     }
   }
 
-  // Get upcoming hire requests for a helper - SIMPLIFIED VERSION
+  // Get upcoming hire requests for a helper
   Future<List<HireRequest>> getUpcomingHireRequests(String helperUid) async {
     try {
       final now = DateTime.now();
-      final tomorrow = DateTime(now.year, now.month, now.day + 1);
+      final startOfTomorrow = DateTime(now.year, now.month, now.day + 1);
 
-      // Simplified query - only filter by helperUid and status
+      if (kDebugMode) {
+        print('Fetching upcoming hire requests for helper: $helperUid');
+        print('Starting from: $startOfTomorrow');
+      }
+
       final querySnapshot = await _hireRequestsCollection
           .where('helperUid', isEqualTo: helperUid)
           .where('status', isEqualTo: HireStatus.ongoing.name)
+          .where(
+            'startDate',
+            isGreaterThanOrEqualTo: Timestamp.fromDate(startOfTomorrow),
+          )
+          .orderBy('startDate')
           .get();
 
-      // Filter in memory for upcoming dates
-      final upcomingRequests = querySnapshot.docs
+      if (kDebugMode) {
+        print('Found ${querySnapshot.docs.length} upcoming requests');
+      }
+
+      return querySnapshot.docs
           .map(
             (doc) =>
                 HireRequest.fromMap(doc.data() as Map<String, dynamic>, doc.id),
           )
-          .where((request) {
-            // Check if the request starts from tomorrow onwards
-            return request.startDate.isAfter(tomorrow) ||
-                request.startDate.isAtSameMomentAs(tomorrow);
-          })
           .toList();
-
-      // Sort by start date
-      upcomingRequests.sort((a, b) => a.startDate.compareTo(b.startDate));
-
-      return upcomingRequests;
     } catch (e) {
-      throw Exception('Failed to get upcoming hire requests: $e');
+      if (kDebugMode) {
+        print('Error getting upcoming hire requests: $e');
+      }
+      throw Exception(
+        'Failed to get upcoming hire requests. Please try again later.',
+      );
     }
   }
 
-  // Get hire requests grouped by date
   Future<Map<DateTime, List<HireRequest>>> getHireRequestsGroupedByDate(
     String helperUid,
   ) async {
     try {
       final now = DateTime.now();
       final startOfToday = DateTime(now.year, now.month, now.day);
+
+      if (kDebugMode) {
+        print('Fetching grouped hire requests for helper: $helperUid');
+        print('Starting from: $startOfToday');
+      }
 
       final querySnapshot = await _hireRequestsCollection
           .where('helperUid', isEqualTo: helperUid)
@@ -280,6 +300,10 @@ class HireRequestService {
           .orderBy('endDate')
           .get();
 
+      if (kDebugMode) {
+        print('Found ${querySnapshot.docs.length} relevant requests');
+      }
+
       final allRequests = querySnapshot.docs
           .map(
             (doc) =>
@@ -290,7 +314,7 @@ class HireRequestService {
       // Group by date
       final Map<DateTime, List<HireRequest>> groupedRequests = {};
       for (final request in allRequests) {
-        // For multi-day requests, we'll include them in each day they span
+        // For multi-day requests, include them in each day they span
         final days = request.endDate.difference(request.startDate).inDays + 1;
 
         for (int i = 0; i < days; i++) {
@@ -300,22 +324,22 @@ class HireRequestService {
             request.startDate.day + i,
           );
 
-          if (!groupedRequests.containsKey(date)) {
-            groupedRequests[date] = [];
-          }
-          groupedRequests[date]!.add(request);
+          groupedRequests.putIfAbsent(date, () => []).add(request);
         }
       }
 
       // Sort the map by date
       final sortedKeys = groupedRequests.keys.toList()..sort();
-      final sortedMap = Map.fromEntries(
+      return Map.fromEntries(
         sortedKeys.map((key) => MapEntry(key, groupedRequests[key]!)),
       );
-
-      return sortedMap;
     } catch (e) {
-      throw Exception('Failed to get grouped hire requests: $e');
+      if (kDebugMode) {
+        print('Error getting grouped hire requests: $e');
+      }
+      throw Exception(
+        'Failed to load scheduled activities. Please check your internet connection and try again.',
+      );
     }
   }
 

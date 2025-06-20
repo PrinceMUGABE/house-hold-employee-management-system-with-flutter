@@ -100,20 +100,7 @@ class _AdminManageHiringRequestsState extends State<AdminManageHiringRequests> {
             index: 2,
             destination: const AdminManageHiringRequests(),
           ),
-          // _buildDrawerItem(
-          //   icon: Icons.payments,
-          //   title: 'Payments',
-          //   index: 3,
-          //   destination: const AdminManagePayments(),
-          // ),
-          // _buildDrawerItem(
-          //   icon: Icons.chat,
-          //   title: 'Chats',
-          //   index: 4,
-          //   destination: const AdminManageChats(),
-          // ),
-          
-          
+
           const Divider(),
           _buildDrawerItem(
             icon: Icons.person,
@@ -240,8 +227,7 @@ class _AdminManageHiringRequestsState extends State<AdminManageHiringRequests> {
         }).toList();
 
         return ListView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
+          // Remove shrinkWrap and NeverScrollableScrollPhysics to enable scrolling
           itemCount: requests.length,
           itemBuilder: (context, index) {
             final request = requests[index];
@@ -250,8 +236,9 @@ class _AdminManageHiringRequestsState extends State<AdminManageHiringRequests> {
         );
       },
     );
-  }
-
+}
+  
+  
   Widget _buildHireRequestCard(HireRequest request) {
     return Card(
       margin: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),

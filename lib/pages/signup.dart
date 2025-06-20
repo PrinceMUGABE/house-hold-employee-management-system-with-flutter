@@ -330,38 +330,38 @@ class _RegisterPageState extends State<RegisterPage> {
                         ],
                       ),
 
-                      Row(
-                        children: [
-                          Expanded(
-                            child: RadioListTile<models.UserRole>(
-                              title: Text(
-                                models.UserRole.admin.displayName,
-                                style: TextStyle(fontSize: 14),
-                              ),
-                              subtitle: Text(
-                                models.UserRole.admin.description,
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: colorScheme.onSurface.withOpacity(0.6),
-                                ),
-                              ),
-                              value: models.UserRole.admin,
-                              groupValue: _selectedRole,
-                              onChanged: (models.UserRole? value) {
-                                log(
-                                  "Admin role selected: ${value?.displayName}",
-                                );
-                                setState(() {
-                                  _selectedRole = value;
-                                  _errorMessage = null;
-                                });
-                              },
-                              activeColor: colorScheme.primary,
-                              contentPadding: EdgeInsets.zero,
-                            ),
-                          ),
-                        ],
-                      ),
+                      // Row(
+                      //   children: [
+                      //     Expanded(
+                      //       child: RadioListTile<models.UserRole>(
+                      //         title: Text(
+                      //           models.UserRole.admin.displayName,
+                      //           style: TextStyle(fontSize: 14),
+                      //         ),
+                      //         subtitle: Text(
+                      //           models.UserRole.admin.description,
+                      //           style: TextStyle(
+                      //             fontSize: 12,
+                      //             color: colorScheme.onSurface.withOpacity(0.6),
+                      //           ),
+                      //         ),
+                      //         value: models.UserRole.admin,
+                      //         groupValue: _selectedRole,
+                      //         onChanged: (models.UserRole? value) {
+                      //           log(
+                      //             "Admin role selected: ${value?.displayName}",
+                      //           );
+                      //           setState(() {
+                      //             _selectedRole = value;
+                      //             _errorMessage = null;
+                      //           });
+                      //         },
+                      //         activeColor: colorScheme.primary,
+                      //         contentPadding: EdgeInsets.zero,
+                      //       ),
+                      //     ),
+                      //   ],
+                      // ),
                     ],
                   ),
                 ),
