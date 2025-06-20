@@ -318,4 +318,10 @@ class HireRequestService {
       throw Exception('Failed to get grouped hire requests: $e');
     }
   }
+
+  Stream<QuerySnapshot> getAllHireRequestsStream() {
+    return _hireRequestsCollection
+        .orderBy('createdAt', descending: true)
+        .snapshots();
+  }
 }

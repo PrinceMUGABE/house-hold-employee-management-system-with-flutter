@@ -31,6 +31,10 @@ class AuthService {
         return UserRole.houseHolder;
       case 'house_helper':
         return UserRole.houseHelper;
+
+      case 'admin':
+        return UserRole.admin;
+        
       default:
         log('Invalid role string: $roleString');
         throw Exception('Invalid role string: $roleString');

@@ -11,7 +11,8 @@ class ActivitiesPage extends StatefulWidget {
   State<ActivitiesPage> createState() => _ActivitiesPageState();
 }
 
-class _ActivitiesPageState extends State<ActivitiesPage> with SingleTickerProviderStateMixin {
+class _ActivitiesPageState extends State<ActivitiesPage>
+    with SingleTickerProviderStateMixin {
   late TabController _tabController;
   final HireRequestService _hireRequestService = HireRequestService();
   final AuthService _authService = AuthService();
@@ -30,14 +31,18 @@ class _ActivitiesPageState extends State<ActivitiesPage> with SingleTickerProvid
 
   Future<void> _loadActivities() async {
     setState(() => isLoading = true);
-    
+
     try {
       final user = _authService.currentUser;
       if (user != null) {
         final today = await _hireRequestService.getTodaysHireRequests(user.uid);
-        final upcoming = await _hireRequestService.getUpcomingHireRequests(user.uid);
-        final grouped = await _hireRequestService.getHireRequestsGroupedByDate(user.uid);
-        
+        final upcoming = await _hireRequestService.getUpcomingHireRequests(
+          user.uid,
+        );
+        final grouped = await _hireRequestService.getHireRequestsGroupedByDate(
+          user.uid,
+        );
+
         setState(() {
           todaysActivities = today;
           upcomingActivities = upcoming;
@@ -47,9 +52,9 @@ class _ActivitiesPageState extends State<ActivitiesPage> with SingleTickerProvid
       }
     } catch (e) {
       setState(() => isLoading = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Failed to load activities: $e')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Failed to load activities: $e')));
     }
   }
 
@@ -93,9 +98,7 @@ class _ActivitiesPageState extends State<ActivitiesPage> with SingleTickerProvid
     }
 
     if (todaysActivities.isEmpty) {
-      return const Center(
-        child: Text('No activities scheduled for today'),
-      );
+      return const Center(child: Text('No activities scheduled for today'));
     }
 
     return ListView.builder(
@@ -113,9 +116,7 @@ class _ActivitiesPageState extends State<ActivitiesPage> with SingleTickerProvid
     }
 
     if (upcomingActivities.isEmpty) {
-      return const Center(
-        child: Text('No upcoming activities'),
-      );
+      return const Center(child: Text('No upcoming activities'));
     }
 
     return ListView.builder(
@@ -133,9 +134,7 @@ class _ActivitiesPageState extends State<ActivitiesPage> with SingleTickerProvid
     }
 
     if (groupedActivities.isEmpty) {
-      return const Center(
-        child: Text('No scheduled activities'),
-      );
+      return const Center(child: Text('No scheduled activities'));
     }
 
     return ListView.builder(
@@ -143,7 +142,7 @@ class _ActivitiesPageState extends State<ActivitiesPage> with SingleTickerProvid
       itemBuilder: (context, index) {
         final date = groupedActivities.keys.elementAt(index);
         final requests = groupedActivities[date]!;
-        
+
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -151,9 +150,9 @@ class _ActivitiesPageState extends State<ActivitiesPage> with SingleTickerProvid
               padding: const EdgeInsets.all(8.0),
               child: Text(
                 _formatDateHeader(date),
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
+                style: Theme.of(
+                  context,
+                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
               ),
             ),
             ...requests.map((request) => _buildActivityCard(request)).toList(),
@@ -176,7 +175,10 @@ class _ActivitiesPageState extends State<ActivitiesPage> with SingleTickerProvid
               children: [
                 Text(
                   request.helperName,
-                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 16,
+                  ),
                 ),
                 Chip(
                   label: Text(request.statusDisplayText),
@@ -192,7 +194,10 @@ class _ActivitiesPageState extends State<ActivitiesPage> with SingleTickerProvid
               const SizedBox(height: 8),
               ElevatedButton(
                 onPressed: () => _showActivityDetails(request),
-                child: const Text('View Details'),
+                child: const Text(
+                  'View Details',
+                  style: TextStyle(color: Colors.white),
+                ),
               ),
             ],
           ],
@@ -218,10 +223,10 @@ class _ActivitiesPageState extends State<ActivitiesPage> with SingleTickerProvid
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final tomorrow = DateTime(now.year, now.month, now.day + 1);
-    
+
     if (date == today) return 'Today';
     if (date == tomorrow) return 'Tomorrow';
-    
+
     return '${date.day}/${date.month}/${date.year}';
   }
 
@@ -236,12 +241,19 @@ class _ActivitiesPageState extends State<ActivitiesPage> with SingleTickerProvid
             mainAxisSize: MainAxisSize.min,
             children: [
               _buildDetailRow('Status', request.statusDisplayText),
-              _buildDetailRow('Date', '${request.startDate.day}/${request.startDate.month}/${request.startDate.year}'),
-              _buildDetailRow('Time', '${request.startTime} for ${request.hoursPerDay} hours'),
+              _buildDetailRow(
+                'Date',
+                '${request.startDate.day}/${request.startDate.month}/${request.startDate.year}',
+              ),
+              _buildDetailRow(
+                'Time',
+                '${request.startTime} for ${request.hoursPerDay} hours',
+              ),
               _buildDetailRow('Activities', request.activities.join(", ")),
               _buildDetailRow('Address', request.workAddress),
               _buildDetailRow('Contact', request.helperPhone),
-              if (request.notes != null) _buildDetailRow('Notes', request.notes!),
+              if (request.notes != null)
+                _buildDetailRow('Notes', request.notes!),
             ],
           ),
         ),
@@ -261,10 +273,7 @@ class _ActivitiesPageState extends State<ActivitiesPage> with SingleTickerProvid
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            '$label: ',
-            style: const TextStyle(fontWeight: FontWeight.bold),
-          ),
+          Text('$label: ', style: const TextStyle(fontWeight: FontWeight.bold)),
           Expanded(child: Text(value)),
         ],
       ),

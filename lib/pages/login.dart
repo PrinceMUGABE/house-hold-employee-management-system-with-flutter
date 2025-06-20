@@ -197,7 +197,7 @@ Future<void> _navigateToAdminDashboard(String userEmail, String roleName) async 
   if (mounted) {
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute(
-        builder: (context) => const AdminDashbaord(),
+        builder: (context) => const AdminDashboard(),
       ),
       (route) => false,
     );
