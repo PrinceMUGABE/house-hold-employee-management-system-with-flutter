@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:employement_management_app/components/my_button.dart';
 import 'package:employement_management_app/components/my_textfield.dart';
 import '../models/user_role.dart';
@@ -10,6 +11,7 @@ import 'package:employement_management_app/pages/house_holder/dashboard_page.dar
 import 'package:employement_management_app/pages/admin/dashboard.dart';
 import 'package:flutter/services.dart';
 import '../pages/house_holder/my_profile.dart';
+
 
 class LoginPage extends StatefulWidget {
   final VoidCallback? onRegisterPressed;
@@ -46,7 +48,104 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   Future<void> _login() async {
-  if (_formKey.currentState!.validate()) {
+    if (_formKey.currentState!.validate()) {
+      setState(() {
+        _isLoading = true;
+        _errorMessage = null;
+        _successMessage = null;
+      });
+
+      try {
+        final user = await _authService.loginUserWithEmailAndPassword(
+          _emailController.text.trim(),
+          _passwordController.text,
+        );
+
+        if (user != null) {
+          await _handleSuccessfulLogin(user);
+        }
+      } catch (e) {
+        _handleLoginError(e);
+      }
+    }
+  }
+
+  Future<void> _handleSuccessfulLogin(User user) async {
+    final userRole = await _authService.getCurrentUserRole();
+    final roleName = userRole?.displayName ?? 'user';
+    final userEmail = user.email ?? 'Unknown Email';
+
+    log("=== USER LOGIN SUCCESS ===");
+    log("Email: $userEmail");
+    log("Role: $roleName");
+    log("User ID: ${user.uid}");
+    log("========================");
+
+    if (userRole == UserRole.houseHelper) {
+      await _handleHouseHelperLogin(user, userEmail, roleName);
+    } else if (userRole == UserRole.houseHolder) {
+      _navigateToHouseHolderDashboard(userEmail, roleName);
+    } else if (userRole == UserRole.admin) {
+      _navigateToAdminDashboard(userEmail, roleName);
+    } else {
+      setState(() {
+        _errorMessage = "Unknown user role. Please contact support.";
+        _isLoading = false;
+      });
+      log("Unknown user role: $userRole");
+    }
+  }
+
+  Future<void> _handleHouseHelperLogin(
+      User user, String userEmail, String roleName) async {
+    final isProfileComplete = await _authService.isHouseHelperProfileComplete();
+
+    if (!isProfileComplete) {
+      setState(() {
+        _successMessage =
+            "Welcome $roleName!\n\nEmail: $userEmail\nRole: $roleName\n\nPlease complete your profile to continue.";
+        _isLoading = false;
+      });
+
+      log("Profile incomplete for house helper: $userEmail");
+
+      await Future.delayed(const Duration(seconds: 2));
+
+      if (mounted) {
+        Navigator.of(context).pushAndRemoveUntil(
+          MaterialPageRoute(
+            builder: (context) => CompleteProfilePage(
+              onProfileCompleted: () {
+                Navigator.of(context).pushAndRemoveUntil(
+                  MaterialPageRoute(
+                    builder: (context) => const HouseHelperDashboard(),
+                  ),
+                  (route) => false,
+                );
+              },
+            ),
+          ),
+          (route) => false,
+        );
+      }
+    } else {
+      _navigateToHouseHelperDashboard(userEmail, roleName);
+    }
+  }
+
+  void _handleLoginError(dynamic e) {
+    log("=== LOGIN ERROR ===");
+    log("Error: ${e.toString()}");
+    log("Email attempted: ${_emailController.text.trim()}");
+    log("==================");
+
+    setState(() {
+      _errorMessage = e.toString();
+      _isLoading = false;
+    });
+  }
+
+  Future<void> _signInWithGoogle() async {
     setState(() {
       _isLoading = true;
       _errorMessage = null;
@@ -54,157 +153,76 @@ class _LoginPageState extends State<LoginPage> {
     });
 
     try {
-      final user = await _authService.loginUserWithEmailAndPassword(
-        _emailController.text.trim(),
-        _passwordController.text,
-      );
+      final userCredential = await _authService.signInWithGoogle();
 
-      if (user != null) {
-        // Get user role
-        final userRole = await _authService.getCurrentUserRole();
-        final roleName = userRole?.displayName ?? 'user';
-        final userEmail = user.email ?? 'Unknown Email';
-
-        // Log user info to console
-        log("=== USER LOGIN SUCCESS ===");
-        log("Email: $userEmail");
-        log("Role: $roleName");
-        log("User ID: ${user.uid}");
-        log("========================");
-
-        if (userRole == UserRole.houseHelper) {
-          // Check if house helper has completed their profile
-          final isProfileComplete = await _authService
-              .isHouseHelperProfileComplete();
-
-          if (!isProfileComplete) {
-            // Show message and navigate to profile completion
-            setState(() {
-              _successMessage =
-                  "Welcome $roleName!\n\nEmail: $userEmail\nRole: $roleName\n\nPlease complete your profile to continue.";
-              _isLoading = false;
-            });
-
-            // Log profile incomplete status
-            log("Profile incomplete for house helper: $userEmail");
-
-            // Wait briefly then navigate - SINGLE navigation call
-            await Future.delayed(const Duration(seconds: 2));
-
-            if (mounted) {
-              // Use pushAndRemoveUntil to clear navigation stack
-              Navigator.of(context).pushAndRemoveUntil(
-                MaterialPageRoute(
-                  builder: (context) => CompleteProfilePage(
-                    onProfileCompleted: () {
-                      // Clear navigation stack and go to dashboard
-                      Navigator.of(context).pushAndRemoveUntil(
-                        MaterialPageRoute(
-                          builder: (context) => const HouseHelperDashboard(),
-                        ),
-                        (route) => false, // Remove all previous routes
-                      );
-                    },
-                  ),
-                ),
-                (route) => false, // Remove all previous routes
-              );
-            }
-            return;
-          } else {
-            // House helper with complete profile
-            _navigateToHouseHelperDashboard(userEmail, roleName);
-          }
-        } else if (userRole == UserRole.houseHolder) {
-          // House holder
-          _navigateToHouseHolderDashboard(userEmail, roleName);
-        } else if (userRole == UserRole.admin) {
-          // Admin
-          _navigateToAdminDashboard(userEmail, roleName);
-        } else {
-          // Handle unknown role
-          setState(() {
-            _errorMessage = "Unknown user role. Please contact support.";
-            _isLoading = false;
-          });
-          log("Unknown user role: $userRole");
-        }
+      if (userCredential?.user != null) {
+        await _handleSuccessfulLogin(userCredential!.user!);
+      } else {
+        setState(() {
+          _isLoading = false;
+        });
       }
     } catch (e) {
-      // Log error to console
-      log("=== LOGIN ERROR ===");
-      log("Error: ${e.toString()}");
-      log("Email attempted: ${_emailController.text.trim()}");
-      log("==================");
-
-      setState(() {
-        _errorMessage = e.toString();
-        _isLoading = false;
-      });
+      _handleLoginError(e);
     }
   }
-}
 
-// Helper method for house helper dashboard navigation
-Future<void> _navigateToHouseHelperDashboard(String userEmail, String roleName) async {
-  setState(() {
-    _successMessage = "Welcome back!";
-    _isLoading = false;
-  });
+  Future<void> _navigateToHouseHelperDashboard(
+      String userEmail, String roleName) async {
+    setState(() {
+      _successMessage = "Welcome back!";
+      _isLoading = false;
+    });
 
-  // Show success message briefly
-  await Future.delayed(const Duration(seconds: 1));
-  
-  if (mounted) {
-    // Use pushAndRemoveUntil to prevent navigation stack issues
-    Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute(
-        builder: (context) => const HouseHelperDashboard(),
-      ),
-      (route) => false, // Remove all previous routes
-    );
+    await Future.delayed(const Duration(seconds: 1));
+
+    if (mounted) {
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute(
+          builder: (context) => const HouseHelperDashboard(),
+        ),
+        (route) => false,
+      );
+    }
   }
-}
 
-// Helper method for house holder dashboard navigation
-Future<void> _navigateToHouseHolderDashboard(String userEmail, String roleName) async {
-  setState(() {
-    _successMessage = "Welcome back!";
-    _isLoading = false;
-  });
+  Future<void> _navigateToHouseHolderDashboard(
+      String userEmail, String roleName) async {
+    setState(() {
+      _successMessage = "Welcome back!";
+      _isLoading = false;
+    });
 
-  await Future.delayed(const Duration(seconds: 1));
-  
-  if (mounted) {
-    Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute(
-        builder: (context) => const HouseHolderDashboard(),
-      ),
-      (route) => false,
-    );
+    await Future.delayed(const Duration(seconds: 1));
+
+    if (mounted) {
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute(
+          builder: (context) => const HouseHolderDashboard(),
+        ),
+        (route) => false,
+      );
+    }
   }
-}
 
-// Helper method for admin dashboard navigation
-Future<void> _navigateToAdminDashboard(String userEmail, String roleName) async {
-  setState(() {
-    _successMessage = "Welcome back!";
-    _isLoading = false;
-  });
+  Future<void> _navigateToAdminDashboard(
+      String userEmail, String roleName) async {
+    setState(() {
+      _successMessage = "Welcome back!";
+      _isLoading = false;
+    });
 
-  await Future.delayed(const Duration(seconds: 1));
-  
-  if (mounted) {
-    Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute(
-        builder: (context) => const AdminDashboard(),
-      ),
-      (route) => false,
-    );
+    await Future.delayed(const Duration(seconds: 1));
+
+    if (mounted) {
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute(
+          builder: (context) => const AdminDashboard(),
+        ),
+        (route) => false,
+      );
+    }
   }
-}
-
-
 
   @override
   Widget build(BuildContext context) {
@@ -283,7 +301,7 @@ Future<void> _navigateToAdminDashboard(String userEmail, String roleName) async 
                     ),
                   ),
 
-                // Success Message (Enhanced)
+                // Success Message
                 if (_successMessage != null)
                   Container(
                     padding: const EdgeInsets.all(16),
@@ -345,8 +363,8 @@ Future<void> _navigateToAdminDashboard(String userEmail, String roleName) async 
                       return 'Please enter your email';
                     }
                     if (!RegExp(
-                      r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$',
-                    ).hasMatch(value)) {
+                            r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$')
+                        .hasMatch(value)) {
                       return 'Please enter a valid email';
                     }
                     return null;
@@ -385,10 +403,7 @@ Future<void> _navigateToAdminDashboard(String userEmail, String roleName) async 
                 Align(
                   alignment: Alignment.centerRight,
                   child: TextButton(
-                    onPressed: () {
-                      // TODO: Implement forgot password functionality
-                      _showForgotPasswordDialog();
-                    },
+                    onPressed: _showForgotPasswordDialog,
                     child: Text(
                       "Forgot Password?",
                       style: TextStyle(color: colorScheme.primary),
@@ -431,6 +446,39 @@ Future<void> _navigateToAdminDashboard(String userEmail, String roleName) async 
                     ),
                   ],
                 ),
+                const SizedBox(height: 16),
+
+                // Google Sign-In Button
+                OutlinedButton(
+                  onPressed: _signInWithGoogle,
+                  style: OutlinedButton.styleFrom(
+                    backgroundColor: Colors.white,
+                    foregroundColor: Colors.black,
+                    side: const BorderSide(color: Colors.grey),
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Image.asset(
+                        'assets/images/google_logo.png',
+                        height: 24,
+                        width: 24,
+                      ),
+                      const SizedBox(width: 12),
+                      const Text(
+                        'Sign in with Google',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
                 const SizedBox(height: 24),
 
                 // Register Button
@@ -471,7 +519,14 @@ Future<void> _navigateToAdminDashboard(String userEmail, String roleName) async 
                         ),
                       ),
                       const SizedBox(height: 4),
-
+                      Text(
+                        "Complete your profile to access all features",
+                        style: TextStyle(
+                          color: colorScheme.onSurface.withOpacity(0.6),
+                          fontSize: 12,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
                     ],
                   ),
                 ),
@@ -483,7 +538,6 @@ Future<void> _navigateToAdminDashboard(String userEmail, String roleName) async 
     );
   }
 
-  // Helper method for forgot password dialog
   void _showForgotPasswordDialog() {
     final TextEditingController resetEmailController = TextEditingController();
 

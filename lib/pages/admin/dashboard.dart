@@ -21,8 +21,7 @@ class AdminDashboard extends StatefulWidget {
 }
 
 class _AdminDashboardState extends State<AdminDashboard> {
-
-   void _onItemTapped(int index) {
+  void _onItemTapped(int index) {
     setState(() {
       _selectedIndex = index;
     });
@@ -57,11 +56,9 @@ class _AdminDashboardState extends State<AdminDashboard> {
             onTap: () {
               _onItemTapped(2);
               Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const AdminDashboard(),
-                    ),
-                  );
+                context,
+                MaterialPageRoute(builder: (context) => const AdminDashboard()),
+              );
             },
           ),
           ListTile(
@@ -71,11 +68,11 @@ class _AdminDashboardState extends State<AdminDashboard> {
             onTap: () {
               _onItemTapped(2);
               Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const AdminManageUsers(),
-                    ),
-                  );
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const AdminManageUsers(),
+                ),
+              );
             },
           ),
           ListTile(
@@ -85,11 +82,11 @@ class _AdminDashboardState extends State<AdminDashboard> {
             onTap: () {
               _onItemTapped(2);
               Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const AdminManageHouseHelpers(),
-                    ),
-                  );
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const AdminManageHouseHelpers(),
+                ),
+              );
             },
           ),
           ListTile(
@@ -99,13 +96,14 @@ class _AdminDashboardState extends State<AdminDashboard> {
             onTap: () {
               _onItemTapped(2);
               Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const AdminManageHiringRequests(),
-                    ),
-                  );
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const AdminManageHiringRequests(),
+                ),
+              );
             },
           ),
+
           // ListTile(
           //   leading: const Icon(Icons.payments),
           //   title: const Text('Payments'),
@@ -134,8 +132,6 @@ class _AdminDashboardState extends State<AdminDashboard> {
           //         );
           //   },
           // ),
-          
-          
           const Divider(),
           ListTile(
             leading: const Icon(Icons.logout),
@@ -143,11 +139,9 @@ class _AdminDashboardState extends State<AdminDashboard> {
             onTap: () {
               _onItemTapped(2);
               Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const ProfilePage(),
-                    ),
-                  );
+                context,
+                MaterialPageRoute(builder: (context) => const ProfilePage()),
+              );
             },
           ),
           ListTile(
@@ -161,11 +155,9 @@ class _AdminDashboardState extends State<AdminDashboard> {
               await authService.signout();
               if (mounted) {
                 Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const LoginPage(),
-                    ),
-                  );
+                  context,
+                  MaterialPageRoute(builder: (context) => const LoginPage()),
+                );
               }
             },
           ),
@@ -173,8 +165,6 @@ class _AdminDashboardState extends State<AdminDashboard> {
       ),
     );
   }
-
-
 
   int _selectedIndex = 0;
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
@@ -444,7 +434,6 @@ class _AdminDashboardState extends State<AdminDashboard> {
     });
   }
 
- 
   Widget _buildDashboardContent() {
     if (_isLoading) {
       return const Center(child: CircularProgressIndicator());
@@ -513,34 +502,47 @@ class _AdminDashboardState extends State<AdminDashboard> {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.refresh, size: 20),
+                      const Icon(
+                        Icons.refresh,
+                        size: 20,
+                        color: Colors.blue,
+                      ), // Added color to icon
                       const SizedBox(width: 8),
-                      const Text('Refresh Data'),
+                      Text(
+                        'Refresh Data',
+                        style: TextStyle(
+                          color: Colors.blue, // Text color
+                          fontSize: 16, // Font size
+                          fontWeight: FontWeight.w500, // Medium weight
+                          letterSpacing:
+                              0.5, // Slightly increased letter spacing
+                        ),
+                      ),
                     ],
                   ),
                 ),
-                OutlinedButton(
-                  onPressed: () {
-                    // Navigate to full analytics
-                  },
-                  style: OutlinedButton.styleFrom(
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    padding: EdgeInsets.symmetric(
-                      vertical: isMobile ? 10 : 12,
-                      horizontal: isMobile ? 12 : 16,
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(Icons.analytics, size: 20),
-                      const SizedBox(width: 8),
-                      const Text('View Full Analytics'),
-                    ],
-                  ),
-                ),
+                // OutlinedButton(
+                //   onPressed: () {
+                //     // Navigate to full analytics
+                //   },
+                //   style: OutlinedButton.styleFrom(
+                //     shape: RoundedRectangleBorder(
+                //       borderRadius: BorderRadius.circular(8),
+                //     ),
+                //     padding: EdgeInsets.symmetric(
+                //       vertical: isMobile ? 10 : 12,
+                //       horizontal: isMobile ? 12 : 16,
+                //     ),
+                //   ),
+                //   child: Row(
+                //     mainAxisSize: MainAxisSize.min,
+                //     children: [
+                //       const Icon(Icons.analytics, size: 20),
+                //       const SizedBox(width: 8),
+                //       const Text('View Full Analytics'),
+                //     ],
+                //   ),
+                // ),
               ],
             ),
           ],
@@ -875,7 +877,6 @@ class _AdminDashboardState extends State<AdminDashboard> {
                 context,
               ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
             ),
-
           ],
         ),
         const SizedBox(height: 12),

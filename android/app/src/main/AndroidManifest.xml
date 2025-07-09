@@ -16,7 +16,7 @@
         tools:ignore="ScopedStorage" />
     
     <application
-        android:label="employement_management_app"
+        android:label="HouseHelp App"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:usesCleartextTraffic="true"

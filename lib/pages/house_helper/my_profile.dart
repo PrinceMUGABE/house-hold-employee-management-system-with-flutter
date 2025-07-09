@@ -3,6 +3,7 @@ import 'package:employement_management_app/models/house_helper_profile.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:image_picker/image_picker.dart';
 import 'dart:io';
+import '../../services/image_service.dart';
 
 class HouseHelperProfilePage extends StatefulWidget {
   const HouseHelperProfilePage({super.key});
@@ -110,15 +111,35 @@ class _HouseHelperProfilePageState extends State<HouseHelperProfilePage> {
   }
 
   Future<void> _pickImage() async {
+  try {
     final pickedFile = await _picker.pickImage(source: ImageSource.gallery);
     if (pickedFile != null) {
+      setState(() => _isLoading = true);
+
+      // Delete old image if exists
+      if (_profile.profileImageUrl != null) {
+        await ImageService().deleteOldImage(_profile.profileImageUrl);
+      }
+
+      // Upload new image
+      final imageUrl = await ImageService().uploadImage(
+        File(pickedFile.path),
+        FirebaseAuth.instance.currentUser!.uid,
+      );
+
       setState(() {
         _profileImage = File(pickedFile.path);
+        _profile = _profile.copyWith(profileImageUrl: imageUrl);
       });
-      // TODO: Upload image to storage and update profileImageUrl
     }
+  } catch (e) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Failed to update image: ${e.toString()}')),
+    );
+  } finally {
+    setState(() => _isLoading = false);
   }
-
+}
   Future<void> _saveProfile() async {
     if (_formKey.currentState!.validate()) {
       _formKey.currentState!.save();
@@ -128,10 +149,11 @@ class _HouseHelperProfilePageState extends State<HouseHelperProfilePage> {
       });
 
       try {
-        // Mark profile as complete when saving
+        // Include profileImageUrl in the saved profile
         final updatedProfile = _profile.copyWith(
           isProfileComplete: true,
           updatedAt: DateTime.now(),
+          profileImageUrl: _profile.profileImageUrl, // Ensure this is included
         );
 
         await _profileService.createOrUpdateProfile(updatedProfile);
@@ -200,7 +222,7 @@ class _HouseHelperProfilePageState extends State<HouseHelperProfilePage> {
                           backgroundColor: Colors.grey.shade300,
                           backgroundImage: _profile.profileImageUrl != null
                               ? NetworkImage(_profile.profileImageUrl!)
-                              : const AssetImage('assets/default_profile.png')
+                              : const AssetImage('assets/images/default_profile.png')
                                     as ImageProvider,
                           child: _profile.profileImageUrl == null
                               ? Icon(
@@ -490,7 +512,7 @@ class _HouseHelperProfilePageState extends State<HouseHelperProfilePage> {
                     ? FileImage(_profileImage!)
                     : _profile.profileImageUrl != null
                     ? NetworkImage(_profile.profileImageUrl!)
-                    : const AssetImage('assets/default_profile.png')
+                    : const AssetImage('assets/images/default_profile.png')
                           as ImageProvider,
                 child: Stack(
                   children: [

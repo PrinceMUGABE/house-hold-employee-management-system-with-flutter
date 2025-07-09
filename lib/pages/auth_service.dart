@@ -1,6 +1,7 @@
 import 'dart:developer';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import '../models/user_role.dart';
 
 class AuthService {
@@ -167,6 +168,94 @@ class AuthService {
       if (e is String) throw e;
       log("Registration error: $e");
       throw "Something went wrong during registration";
+    }
+  }
+
+
+  // Google signin
+
+  // Fixed Google signin method
+  Future<UserCredential?> signInWithGoogle() async {
+    try {
+      // Create GoogleSignIn instance with proper constructor
+      final GoogleSignIn googleSignIn = GoogleSignIn(
+        scopes: ['email', 'profile'], // Optional: specify scopes
+      );
+      
+      // Begin interactive sign-in process
+      final GoogleSignInAccount? gUser = await googleSignIn.signIn();
+      
+      // If user cancels the sign-in process
+      if (gUser == null) {
+        log("Google sign-in cancelled by user");
+        return null;
+      }
+
+      // Obtain auth details from the request
+      final GoogleSignInAuthentication gAuth = await gUser.authentication;
+
+      // Create a new credential for the user
+      final credential = GoogleAuthProvider.credential(
+        accessToken: gAuth.accessToken,
+        idToken: gAuth.idToken,
+      );
+
+      // Finally, sign in
+      final UserCredential userCredential = await _auth.signInWithCredential(credential);
+      
+      // Check if user data exists in Firestore, if not create it
+      if (userCredential.user != null) {
+        await _ensureUserDataExists(userCredential.user!, UserRole.houseHolder); // Default role
+      }
+      
+      log("Google sign-in successful for user: ${userCredential.user?.email}");
+      return userCredential;
+      
+    } on FirebaseAuthException catch (e) {
+      log("Google sign-in FirebaseAuth error: ${e.code} - ${e.message}");
+      throw _handleFirebaseAuthError(e);
+    } catch (e) {
+      log("Google sign-in error: $e");
+      throw "Failed to sign in with Google. Please try again.";
+    }
+  }
+    
+  
+  // Helper method to ensure user data exists in Firestore
+  Future<void> _ensureUserDataExists(User user, UserRole defaultRole) async {
+    try {
+      final userDoc = await _firestore.collection('users').doc(user.uid).get();
+      
+      if (!userDoc.exists) {
+        // Create user document if it doesn't exist
+        final userData = {
+          'email': user.email?.toLowerCase().trim() ?? '',
+          'role': _roleToString(defaultRole),
+          'createdAt': FieldValue.serverTimestamp(),
+          'uid': user.uid,
+          'isEmailVerified': user.emailVerified,
+          'lastLoginAt': FieldValue.serverTimestamp(),
+          'displayName': user.displayName ?? '',
+          'photoURL': user.photoURL ?? '',
+          'provider': 'google',
+        };
+        
+        await _safeFirestoreWrite(() async {
+          await _firestore.collection('users').doc(user.uid).set(userData);
+          log("User data created for Google sign-in user: ${user.uid}");
+        });
+      } else {
+        // Update last login time for existing user
+        await _safeFirestoreWrite(() async {
+          await _firestore.collection('users').doc(user.uid).update({
+            'lastLoginAt': FieldValue.serverTimestamp(),
+          });
+          log("Updated login time for existing Google user: ${user.uid}");
+        });
+      }
+    } catch (e) {
+      log("Error ensuring user data exists: $e");
+      // Don't throw error here as sign-in was successful
     }
   }
 

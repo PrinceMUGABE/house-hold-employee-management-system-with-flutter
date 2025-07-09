@@ -7,50 +7,36 @@ import 'package:image_picker/image_picker.dart';
 class ImageService {
   final FirebaseStorage _storage = FirebaseStorage.instance;
 
-  // Upload image and return download URL
- Future<String> uploadImage(File imageFile, String userId) async {
+  Future<String> uploadImage(File imageFile, String userId) async {
     try {
-      final Reference storageRef = _storage
-          .ref()
+      // Create a unique filename with timestamp
+      final String fileName = 'profile_${DateTime.now().millisecondsSinceEpoch}.jpg';
+      final Reference storageRef = _storage.ref()
           .child('profile_images')
           .child(userId)
-          .child('profile.jpg');
+          .child(fileName);
 
+      // Upload the file
       final UploadTask uploadTask = storageRef.putFile(imageFile);
       final TaskSnapshot snapshot = await uploadTask;
+      
+      // Get the download URL
       return await snapshot.ref.getDownloadURL();
     } catch (e) {
-      throw Exception('Failed to upload image: $e');
+      print('Image upload error: $e');
+      throw Exception('Failed to upload image. Please try again.');
     }
   }
 
-  // Get image download URL by user ID
-  Future<String> getImageUrl(String userId) async {
+  Future<void> deleteOldImage(String? imageUrl) async {
+    if (imageUrl == null) return;
+    
     try {
-      final Reference storageRef = _storage
-          .ref()
-          .child('profile_images')
-          .child(userId)
-          .child('profile.jpg');
-
-      return await storageRef.getDownloadURL();
-    } catch (e) {
-      throw Exception('Failed to get image URL: $e');
-    }
-  }
-
-  // Delete image
-  Future<void> deleteImage(String userId) async {
-    try {
-      final Reference storageRef = _storage
-          .ref()
-          .child('profile_images')
-          .child(userId)
-          .child('profile.jpg');
-
+      final Reference storageRef = _storage.refFromURL(imageUrl);
       await storageRef.delete();
     } catch (e) {
-      throw Exception('Failed to delete image: $e');
+      print('Error deleting old image: $e');
+      // Don't throw, as we don't want to block the user if deletion fails
     }
   }
 }
